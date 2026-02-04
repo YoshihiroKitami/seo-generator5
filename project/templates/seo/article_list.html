@@ -1,0 +1,98 @@
+{% extends "seo/base.html" %}
+
+{% block title %}記事一覧 - {{ SITE_NAME }}{% endblock %}
+
+{% block page_header %}
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <h1 class="text-2xl font-bold">記事一覧</h1>
+    <a href="{% url 'seo:article_create' %}" class="btn btn-primary">
+        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        新規作成
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+{% if articles %}
+<div class="overflow-x-auto">
+    <table class="table table-zebra bg-base-100">
+        <thead>
+            <tr>
+                <th>キーワード</th>
+                <th>タイトル</th>
+                <th>ステータス</th>
+                <th>更新日時</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for article in articles %}
+            <tr>
+                <td class="font-medium">{{ article.keyword }}</td>
+                <td>{{ article.title|default:"(未設定)" }}</td>
+                <td>
+                    <span class="badge {{ article.get_status_display_class }}">
+                        {{ article.get_status_display }}
+                    </span>
+                </td>
+                <td class="text-sm text-base-content/70">
+                    {{ article.updated_at|date:"Y/m/d H:i" }}
+                </td>
+                <td>
+                    <div class="flex gap-1">
+                        {% if article.status == 'draft' %}
+                        <a href="{% url 'seo:article_outline' pk=article.pk %}" class="btn btn-sm btn-outline btn-primary">
+                            構成案
+                        </a>
+                        {% elif article.status == 'outline' %}
+                        <a href="{% url 'seo:article_images' pk=article.pk %}" class="btn btn-sm btn-outline btn-primary">
+                            画像生成
+                        </a>
+                        {% elif article.status == 'images' %}
+                        <a href="{% url 'seo:article_content' pk=article.pk %}" class="btn btn-sm btn-outline btn-primary">
+                            本文作成
+                        </a>
+                        {% elif article.status == 'content' %}
+                        <a href="{% url 'seo:article_preview' pk=article.pk %}" class="btn btn-sm btn-outline btn-primary">
+                            プレビュー
+                        </a>
+                        {% else %}
+                        <a href="{% url 'seo:article_preview' pk=article.pk %}" class="btn btn-sm btn-outline btn-success">
+                            表示
+                        </a>
+                        <a href="{% url 'seo:article_export' pk=article.pk %}?type=zip" class="btn btn-sm btn-outline">
+                            ZIP
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'seo:article_delete' pk=article.pk %}" class="btn btn-sm btn-outline btn-error">
+                            削除
+                        </a>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card bg-base-100 shadow-xl">
+    <div class="card-body items-center text-center">
+        <svg class="w-16 h-16 text-base-content/30 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <h2 class="card-title text-base-content/50">記事がありません</h2>
+        <p class="text-base-content/50">新しい記事を作成してみましょう。</p>
+        <div class="card-actions mt-4">
+            <a href="{% url 'seo:article_create' %}" class="btn btn-primary">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                新規作成
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

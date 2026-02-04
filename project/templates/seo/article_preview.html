@@ -1,0 +1,158 @@
+{% extends "seo/base.html" %}
+{% load seo_filters %}
+
+{% block title %}プレビュー - {{ article.keyword }} - {{ SITE_NAME }}{% endblock %}
+
+{% block page_header %}
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">プレビュー</h1>
+        <p class="text-base-content/70 mt-1">キーワード: <span class="font-medium">{{ article.keyword }}</span></p>
+    </div>
+    <ul class="steps steps-horizontal text-sm">
+        <li class="step step-primary">キーワード</li>
+        <li class="step step-primary">構成案</li>
+        <li class="step step-primary">画像</li>
+        <li class="step step-primary">本文</li>
+        <li class="step step-primary">完成</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- メタ情報 -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title text-lg mb-4">メタ情報</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <p class="text-sm text-base-content/60 mb-1">タイトル</p>
+                    <p class="font-medium">{{ article.title|default:"(未設定)" }}</p>
+                </div>
+                <div>
+                    <p class="text-sm text-base-content/60 mb-1">キーワード</p>
+                    <p class="font-medium">{{ article.keyword }}</p>
+                </div>
+                <div class="md:col-span-2">
+                    <p class="text-sm text-base-content/60 mb-1">メタディスクリプション</p>
+                    <p>{{ article.meta_description|default:"(未設定)" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- アイキャッチ画像 -->
+    {% for image in article.images.all %}
+        {% if image.is_featured %}
+        <div class="card bg-base-100 shadow-xl">
+            <figure class="aspect-video">
+                <img src="{{ image.image.url }}" alt="{{ image.alt_text }}" class="w-full h-full object-cover">
+            </figure>
+        </div>
+        {% endif %}
+    {% endfor %}
+
+    <!-- 本文プレビュー -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title text-lg mb-4">本文プレビュー</h2>
+            <article id="content-preview" class="prose prose-lg max-w-none">
+                <!-- Marked.jsでレンダリング -->
+            </article>
+        </div>
+    </div>
+
+    <!-- 統計情報 -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title text-lg mb-4">記事統計</h2>
+            <div class="stats stats-vertical lg:stats-horizontal shadow w-full">
+                <div class="stat">
+                    <div class="stat-title">文字数</div>
+                    <div class="stat-value text-primary" id="stat-chars">0</div>
+                    <div class="stat-desc">文字</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title">読了時間</div>
+                    <div class="stat-value text-secondary" id="stat-time">0</div>
+                    <div class="stat-desc">分</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title">見出し数</div>
+                    <div class="stat-value" id="stat-headings">0</div>
+                    <div class="stat-desc">個</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-title">画像数</div>
+                    <div class="stat-value">{{ article.images.count }}</div>
+                    <div class="stat-desc">枚</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ナビゲーション -->
+    <div class="flex flex-col sm:flex-row justify-between gap-4">
+        <a href="{% url 'seo:article_content' pk=article.pk %}" class="btn btn-outline">
+            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 17l-5-5m0 0l5-5m-5 5h12"/>
+            </svg>
+            本文を編集
+        </a>
+
+        <div class="flex gap-2">
+            <div class="dropdown dropdown-top dropdown-end">
+                <div tabindex="0" role="button" class="btn btn-outline">
+                    <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    エクスポート
+                </div>
+                <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                    <li><a href="{% url 'seo:article_export' pk=article.pk %}?type=zip">ZIPファイル（記事+画像）</a></li>
+                    <li><a href="{% url 'seo:article_export' pk=article.pk %}?type=md">Markdownファイルのみ</a></li>
+                </ul>
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">
+                    <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    完成にする
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<!-- Marked.js for Markdown rendering -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+    const content = {{ article.content|escapejs_json }};
+    const preview = document.getElementById('content-preview');
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // Markdownをレンダリング
+        if (content) {
+            preview.innerHTML = marked.parse(content);
+
+            // 統計を計算
+            const chars = content.length;
+            const time = Math.ceil(chars / 500);  // 500文字/分で計算
+            const headings = (content.match(/^#{1,6}\s/gm) || []).length;
+
+            document.getElementById('stat-chars').textContent = chars.toLocaleString();
+            document.getElementById('stat-time').textContent = time;
+            document.getElementById('stat-headings').textContent = headings;
+        } else {
+            preview.innerHTML = '<p class="text-base-content/50">本文がありません。</p>';
+        }
+    });
+</script>
+{% endblock %}

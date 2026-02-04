@@ -1,0 +1,43 @@
+{% extends "base_sidebar.html" %}
+
+{% block navigation %}
+<li>
+    <a href="{% url 'seo:article_list' %}" class="{% if request.resolver_match.url_name == 'article_list' %}active{% endif %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+        </svg>
+        記事一覧
+    </a>
+</li>
+<li>
+    <a href="{% url 'seo:article_create' %}" class="{% if request.resolver_match.url_name == 'article_create' %}active{% endif %}">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+        </svg>
+        新規作成
+    </a>
+</li>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<!-- CSRF Token for API calls -->
+<script>
+    function getCsrfToken() {
+        return document.querySelector('[name=csrfmiddlewaretoken]')?.value ||
+               document.cookie.match(/csrftoken=([^;]+)/)?.[1] || '';
+    }
+
+    async function apiCall(url, data) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCsrfToken(),
+            },
+            body: JSON.stringify(data),
+        });
+        return response.json();
+    }
+</script>
+{% endblock %}

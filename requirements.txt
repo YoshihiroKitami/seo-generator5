@@ -1,0 +1,40 @@
+# Django framework
+# Django 6.0はPython 3.12以上が必要なため、4.2を使用
+Django>=4.2,<5.0
+
+# Environment variable management
+django-environ==0.12.0
+
+# Health check
+django-health-check==3.18.3
+
+# Static file serving (with Brotli compression)
+whitenoise[brotli]==6.7.0
+
+# Production WSGI server
+gunicorn==23.0.0
+
+# Production ASGI server
+uvicorn==0.34.0
+
+# PostgreSQL adapter
+psycopg[binary]==3.1.18
+
+# Data import/export functionality
+django-import-export==4.1.1
+openpyxl==3.1.5  # Excel file support
+
+# Development tools
+django-debug-toolbar==4.4.6
+ruff==0.7.4
+debugpy==1.8.11  # VSCode debugging support
+
+# Django dependencies (explicitly listed)
+asgiref==3.8.1
+sqlparse==0.5.3
+
+# Google AI Studio (Gemini API)
+google-generativeai==0.8.4
+
+# Image processing
+Pillow==10.4.0

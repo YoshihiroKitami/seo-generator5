@@ -1,0 +1,107 @@
+{% extends "seo/base.html" %}
+{% load seo_filters %}
+
+{% block title %}{{ article.title|default:article.keyword }} - {{ SITE_NAME }}{% endblock %}
+
+{% block page_header %}
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">{{ article.title|default:article.keyword }}</h1>
+        <p class="text-base-content/70 mt-1">
+            <span class="badge {{ article.get_status_display_class }}">{{ article.get_status_display }}</span>
+            <span class="ml-2">作成: {{ article.created_at|date:"Y/m/d H:i" }}</span>
+        </p>
+    </div>
+    <div class="flex gap-2">
+        {% if article.status == 'completed' %}
+        <div class="dropdown dropdown-end">
+            <div tabindex="0" role="button" class="btn btn-primary">
+                <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                </svg>
+                エクスポート
+            </div>
+            <ul tabindex="0" class="dropdown-content z-[1] menu p-2 shadow bg-base-100 rounded-box w-52">
+                <li><a href="{% url 'seo:article_export' pk=article.pk %}?type=zip">ZIPファイル</a></li>
+                <li><a href="{% url 'seo:article_export' pk=article.pk %}?type=md">Markdownのみ</a></li>
+            </ul>
+        </div>
+        {% endif %}
+        <a href="{% url 'seo:article_list' %}" class="btn btn-outline">
+            一覧に戻る
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- メタ情報 -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title text-lg mb-4">メタ情報</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <p class="text-sm text-base-content/60 mb-1">キーワード</p>
+                    <p class="font-medium">{{ article.keyword }}</p>
+                </div>
+                <div class="md:col-span-2">
+                    <p class="text-sm text-base-content/60 mb-1">メタディスクリプション</p>
+                    <p>{{ article.meta_description|default:"(未設定)" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 画像 -->
+    {% if article.images.exists %}
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title text-lg mb-4">画像</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {% for image in article.images.all %}
+                <div class="card card-compact bg-base-200">
+                    <figure class="aspect-video">
+                        <img src="{{ image.image.url }}" alt="{{ image.alt_text }}" class="w-full h-full object-cover">
+                    </figure>
+                    <div class="card-body">
+                        {% if image.is_featured %}
+                        <span class="badge badge-primary">アイキャッチ</span>
+                        {% endif %}
+                        <p class="text-xs text-base-content/60">{{ image.alt_text }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- 本文 -->
+    <div class="card bg-base-100 shadow-xl">
+        <div class="card-body">
+            <h2 class="card-title text-lg mb-4">本文</h2>
+            <article id="content-preview" class="prose prose-lg max-w-none">
+                <!-- Marked.jsでレンダリング -->
+            </article>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+    const content = {{ article.content|escapejs_json }};
+    const preview = document.getElementById('content-preview');
+
+    document.addEventListener('DOMContentLoaded', function() {
+        if (content) {
+            preview.innerHTML = marked.parse(content);
+        } else {
+            preview.innerHTML = '<p class="text-base-content/50">本文がありません。</p>';
+        }
+    });
+</script>
+{% endblock %}

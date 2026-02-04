@@ -1,0 +1,58 @@
+{% extends "seo/base.html" %}
+
+{% block title %}新規作成 - {{ SITE_NAME }}{% endblock %}
+
+{% block page_header %}
+<div class="mb-6">
+    <h1 class="text-2xl font-bold">新規記事作成</h1>
+    <p class="text-base-content/70 mt-1">SEOに最適化された記事を作成します。キーワードを入力してください。</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card bg-base-100 shadow-xl max-w-2xl">
+    <div class="card-body">
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-control mb-6">
+                <label class="label" for="id_keyword">
+                    <span class="label-text font-medium">キーワード</span>
+                </label>
+                {{ form.keyword }}
+                <label class="label">
+                    <span class="label-text-alt text-base-content/60">
+                        例: Python プログラミング 入門、ダイエット 方法 おすすめ
+                    </span>
+                </label>
+            </div>
+
+            <div class="flex gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                    構成案を作成
+                </button>
+                <a href="{% url 'seo:article_list' %}" class="btn btn-outline">
+                    キャンセル
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 作成フロー説明 -->
+<div class="card bg-base-100 shadow-xl max-w-2xl mt-6">
+    <div class="card-body">
+        <h2 class="card-title text-lg mb-4">作成フロー</h2>
+        <ul class="steps steps-vertical lg:steps-horizontal w-full">
+            <li class="step step-primary">キーワード入力</li>
+            <li class="step">構成案作成</li>
+            <li class="step">画像生成</li>
+            <li class="step">本文作成</li>
+            <li class="step">プレビュー</li>
+            <li class="step">エクスポート</li>
+        </ul>
+    </div>
+</div>
+{% endblock %}

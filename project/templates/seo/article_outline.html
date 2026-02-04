@@ -1,0 +1,309 @@
+{% extends "seo/base.html" %}
+
+{% block title %}構成案編集 - {{ article.keyword }} - {{ SITE_NAME }}{% endblock %}
+
+{% block page_header %}
+<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">構成案編集</h1>
+        <p class="text-base-content/70 mt-1">キーワード: <span class="font-medium">{{ article.keyword }}</span></p>
+    </div>
+    <ul class="steps steps-horizontal text-sm">
+        <li class="step step-primary">キーワード</li>
+        <li class="step step-primary">構成案</li>
+        <li class="step">画像</li>
+        <li class="step">本文</li>
+        <li class="step">完成</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- 左カラム: 構成案生成・編集 -->
+    <div class="lg:col-span-2 space-y-6">
+        <!-- 構成案生成ボタン -->
+        <div class="card bg-base-100 shadow-xl">
+            <div class="card-body">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="card-title">AI構成案生成</h2>
+                        <p class="text-sm text-base-content/70">キーワードに基づいてSEOに最適化された構成案を生成します。</p>
+                    </div>
+                    <button id="btn-generate-outline" class="btn btn-primary">
+                        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        構成案を生成
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- タイトル・メタディスクリプション -->
+        <form method="post" id="outline-form">
+            {% csrf_token %}
+            <div class="card bg-base-100 shadow-xl">
+                <div class="card-body">
+                    <h2 class="card-title mb-4">タイトル・メタ情報</h2>
+                    <div class="form-control mb-4">
+                        <label class="label" for="id_title">
+                            <span class="label-text font-medium">タイトル</span>
+                            <span class="label-text-alt" id="title-count">0/32文字</span>
+                        </label>
+                        {{ form.title }}
+                    </div>
+                    <div class="form-control">
+                        <label class="label" for="id_meta_description">
+                            <span class="label-text font-medium">メタディスクリプション</span>
+                            <span class="label-text-alt" id="meta-count">0/160文字</span>
+                        </label>
+                        {{ form.meta_description }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 構成案（見出し構造） -->
+            <div class="card bg-base-100 shadow-xl mt-6">
+                <div class="card-body">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="card-title">見出し構造</h2>
+                        <button type="button" id="btn-add-heading" class="btn btn-sm btn-outline">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            見出し追加
+                        </button>
+                    </div>
+                    <div id="outline-container" class="space-y-2">
+                        <!-- 見出しがここに表示される -->
+                        <div class="text-center text-base-content/50 py-8" id="empty-outline">
+                            <p>構成案がありません。</p>
+                            <p class="text-sm">「構成案を生成」ボタンをクリックして生成してください。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ナビゲーション -->
+            <div class="flex justify-between mt-6">
+                <a href="{% url 'seo:article_list' %}" class="btn btn-outline">
+                    戻る
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    次へ：画像生成
+                    <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
+                    </svg>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 右カラム: プレビュー -->
+    <div class="lg:col-span-1">
+        <div class="card bg-base-100 shadow-xl sticky top-4">
+            <div class="card-body">
+                <h2 class="card-title text-lg mb-4">プレビュー</h2>
+                <div id="outline-preview" class="prose prose-sm max-w-none">
+                    <p class="text-base-content/50">構成案を生成すると、ここにプレビューが表示されます。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ローディングモーダル -->
+<dialog id="loading-modal" class="modal">
+    <div class="modal-box text-center">
+        <span class="loading loading-spinner loading-lg text-primary"></span>
+        <p class="mt-4" id="loading-message">構成案を生成中...</p>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+<!-- Sortable.js for drag and drop -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+<script>
+    const articleId = {{ article.pk }};
+    let outline = {{ article.outline|safe|default:"[]" }};
+    let headingCounter = 0;
+
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初期表示
+        renderOutline();
+        updateCounts();
+
+        // 文字数カウント
+        const titleInput = document.getElementById('id_title');
+        const metaInput = document.getElementById('id_meta_description');
+
+        titleInput?.addEventListener('input', updateCounts);
+        metaInput?.addEventListener('input', updateCounts);
+
+        // 構成案生成
+        document.getElementById('btn-generate-outline').addEventListener('click', generateOutline);
+
+        // 見出し追加
+        document.getElementById('btn-add-heading').addEventListener('click', addHeading);
+    });
+
+    function updateCounts() {
+        const title = document.getElementById('id_title')?.value || '';
+        const meta = document.getElementById('id_meta_description')?.value || '';
+        document.getElementById('title-count').textContent = `${title.length}/32文字`;
+        document.getElementById('meta-count').textContent = `${meta.length}/160文字`;
+    }
+
+    async function generateOutline() {
+        const modal = document.getElementById('loading-modal');
+        modal.showModal();
+
+        try {
+            const result = await apiCall('{% url "seo:api_generate_outline" %}', {
+                article_id: articleId
+            });
+
+            if (result.success) {
+                document.getElementById('id_title').value = result.title;
+                document.getElementById('id_meta_description').value = result.meta_description;
+                outline = result.outline;
+                renderOutline();
+                updateCounts();
+            } else {
+                alert('エラー: ' + result.error);
+            }
+        } catch (e) {
+            alert('構成案の生成中にエラーが発生しました: ' + e.message);
+        } finally {
+            modal.close();
+        }
+    }
+
+    function renderOutline() {
+        const container = document.getElementById('outline-container');
+        const emptyMessage = document.getElementById('empty-outline');
+        const preview = document.getElementById('outline-preview');
+
+        if (!outline || outline.length === 0) {
+            container.innerHTML = '';
+            container.appendChild(emptyMessage);
+            preview.innerHTML = '<p class="text-base-content/50">構成案を生成すると、ここにプレビューが表示されます。</p>';
+            return;
+        }
+
+        container.innerHTML = '';
+        let previewHtml = '';
+
+        function renderItems(items, parentId = null) {
+            items.forEach((item, index) => {
+                headingCounter++;
+                const itemId = item.id || `heading-${headingCounter}`;
+                item.id = itemId;
+
+                const levelClass = item.level === 'h2' ? 'bg-primary/10 border-primary/30' : 'bg-secondary/10 border-secondary/30 ml-6';
+                const levelLabel = item.level === 'h2' ? 'H2' : 'H3';
+
+                const html = `
+                    <div class="flex items-center gap-2 p-3 rounded-lg border ${levelClass}" data-id="${itemId}">
+                        <span class="badge badge-sm">${levelLabel}</span>
+                        <input type="text" value="${item.text}" class="input input-sm input-bordered flex-1"
+                               onchange="updateHeadingText('${itemId}', this.value)">
+                        <button type="button" class="btn btn-sm btn-ghost btn-square" onclick="deleteHeading('${itemId}')">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', html);
+
+                // プレビュー用
+                const prefix = item.level === 'h2' ? '##' : '###';
+                previewHtml += `<${item.level}>${item.text}</${item.level}>`;
+
+                if (item.children && item.children.length > 0) {
+                    renderItems(item.children, itemId);
+                }
+            });
+        }
+
+        renderItems(outline);
+        preview.innerHTML = previewHtml || '<p class="text-base-content/50">構成案を生成すると、ここにプレビューが表示されます。</p>';
+
+        // ドラッグ&ドロップを有効化
+        new Sortable(container, {
+            animation: 150,
+            handle: '.flex',
+            onEnd: function() {
+                // 順序を更新
+                saveOutline();
+            }
+        });
+    }
+
+    function addHeading() {
+        headingCounter++;
+        const newHeading = {
+            id: `heading-${headingCounter}`,
+            level: 'h2',
+            text: '新しい見出し',
+            children: []
+        };
+        outline.push(newHeading);
+        renderOutline();
+        saveOutline();
+    }
+
+    function updateHeadingText(id, text) {
+        function findAndUpdate(items) {
+            for (let item of items) {
+                if (item.id === id) {
+                    item.text = text;
+                    return true;
+                }
+                if (item.children && findAndUpdate(item.children)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        findAndUpdate(outline);
+        saveOutline();
+    }
+
+    function deleteHeading(id) {
+        function findAndDelete(items) {
+            const index = items.findIndex(item => item.id === id);
+            if (index !== -1) {
+                items.splice(index, 1);
+                return true;
+            }
+            for (let item of items) {
+                if (item.children && findAndDelete(item.children)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        findAndDelete(outline);
+        renderOutline();
+        saveOutline();
+    }
+
+    async function saveOutline() {
+        try {
+            await apiCall('{% url "seo:api_update_outline" %}', {
+                article_id: articleId,
+                outline: outline,
+                title: document.getElementById('id_title').value,
+                meta_description: document.getElementById('id_meta_description').value
+            });
+        } catch (e) {
+            console.error('構成案の保存に失敗しました:', e);
+        }
+    }
+</script>
+{% endblock %}
